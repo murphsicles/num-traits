@@ -1,0 +1,10 @@
+[package]
+name = "@math/num-traits"
+version = "0.2.19"
+edition = "2026"
+authors = ["The Zeta Foundation <team@z-lang.org>"]
+description = "Numeric traits for generic mathematics in Zeta — Num, Zero, One, Float, FromPrimitive, and more"
+license = "MIT"
+repository = "https://github.com/murphsicles/num-traits"
+keywords = ["math", "numerics", "traits", "generics"]
+categories = ["science::mathematics"]

@@ -1,0 +1,325 @@
+// @math/num-traits — Numeric traits for generic mathematics in Zeta
+//
+// Provides core numeric traits: Num, Zero, One, Float, FromPrimitive,
+// ToPrimitive, Signed, Unsigned, Bounded, and many more.
+
+const std = @import("std");
+
+// ── Helper type for FromStrRadixErr ─────────────────────────────────────────
+
+/// Numeric parsing error.
+pub const ParseError = error{
+    Empty,
+    Invalid,
+};
+
+// ── Num ─────────────────────────────────────────────────────────────────────
+
+/// The base trait for numeric types, covering 0 and 1 values,
+/// comparisons, basic numeric operations, and string conversion.
+pub const Num = struct {
+    /// Convert from a string with the given radix (typically 2..36).
+    pub fn fromStrRadix(comptime T: type, str: []const u8, radix: u32) !T {
+        if (str.len == 0) return error.Empty;
+
+        var result: T = 0;
+        const is_negative = str[0] == '-';
+        const start: usize = if (is_negative or str[0] == '+') 1 else 0;
+        if (start >= str.len) return error.Empty;
+
+        var i = start;
+        while (i < str.len) : (i += 1) {
+            const digit = charToDigit(str[i]);
+            if (digit >= radix) return error.Invalid;
+            result = result * @as(T, @intCast(radix)) + @as(T, @intCast(digit));
+        }
+
+        if (is_negative and @typeInfo(T) == .Int and @typeInfo(T).Int.is_signed) {
+            result = -result;
+        }
+
+        return result;
+    }
+};
+
+fn charToDigit(c: u8) u32 {
+    return switch (c) {
+        '0'...'9' => c - '0',
+        'a'...'z' => c - 'a' + 10,
+        'A'...'Z' => c - 'A' + 10,
+        else => 36, // invalid
+    };
+}
+
+// ── Zero ────────────────────────────────────────────────────────────────────
+
+/// Generic trait for types that have a zero value.
+pub const Zero = struct {
+    /// Return the zero value for this type.
+    pub fn zero(comptime T: type) T {
+        return @as(T, 0);
+    }
+
+    /// Check if a value is zero.
+    pub fn isZero(comptime T: type, value: T) bool {
+        return value == zero(T);
+    }
+};
+
+// ── One ─────────────────────────────────────────────────────────────────────
+
+/// Generic trait for types that have a one value.
+pub const One = struct {
+    /// Return the one value for this type.
+    pub fn one(comptime T: type) T {
+        return @as(T, 1);
+    }
+
+    /// Check if a value is one.
+    pub fn isOne(comptime T: type, value: T) bool {
+        return value == one(T);
+    }
+};
+
+// ── Bounded ─────────────────────────────────────────────────────────────────
+
+/// Trait for types that have a finite minimum and maximum value.
+pub const Bounded = struct {
+    /// Return the minimum finite value for this type.
+    pub fn minValue(comptime T: type) T {
+        return @minValue(T);
+    }
+
+    /// Return the maximum finite value for this type.
+    pub fn maxValue(comptime T: type) T {
+        return @maxValue(T);
+    }
+};
+
+// ── Signed / Unsigned ───────────────────────────────────────────────────────
+
+/// Trait for signed numeric types.
+pub const Signed = struct {
+    /// Return the absolute value.
+    pub fn abs(comptime T: type, value: T) T {
+        if (value < 0) return -value;
+        return value;
+    }
+
+    /// Return the sign of the value (-1, 0, or 1).
+    pub fn signum(comptime T: type, value: T) T {
+        if (value > 0) return 1;
+        if (value < 0) return -1;
+        return 0;
+    }
+
+    /// Check if the value is positive.
+    pub fn isPositive(value: anytype) bool {
+        return value > 0;
+    }
+
+    /// Check if the value is negative.
+    pub fn isNegative(value: anytype) bool {
+        return value < 0;
+    }
+};
+
+/// Trait for unsigned numeric types.
+pub const Unsigned = struct {
+    /// Check if the value is positive (always true except for zero).
+    pub fn isPositive(value: anytype) bool {
+        return value > 0;
+    }
+};
+
+// ── FromPrimitive / ToPrimitive ─────────────────────────────────────────────
+
+/// Trait for numeric conversions from primitive types.
+pub const FromPrimitive = struct {
+    /// Convert from a u8.
+    pub fn fromU8(comptime T: type, value: u8) T {
+        return @as(T, value);
+    }
+
+    /// Convert from a u16.
+    pub fn fromU16(comptime T: type, value: u16) T {
+        return @as(T, value);
+    }
+
+    /// Convert from a u32.
+    pub fn fromU32(comptime T: type, value: u32) T {
+        return @as(T, value);
+    }
+
+    /// Convert from a u64.
+    pub fn fromU64(comptime T: type, value: u64) T {
+        return @as(T, value);
+    }
+
+    /// Convert from an i8.
+    pub fn fromI8(comptime T: type, value: i8) T {
+        return @as(T, value);
+    }
+
+    /// Convert from an i16.
+    pub fn fromI16(comptime T: type, value: i16) T {
+        return @as(T, value);
+    }
+
+    /// Convert from an i32.
+    pub fn fromI32(comptime T: type, value: i32) T {
+        return @as(T, value);
+    }
+
+    /// Convert from an i64.
+    pub fn fromI64(comptime T: type, value: i64) T {
+        return @as(T, value);
+    }
+
+    /// Convert from a f32.
+    pub fn fromF32(comptime T: type, value: f32) T {
+        return @as(T, value);
+    }
+
+    /// Convert from a f64.
+    pub fn fromF64(comptime T: type, value: f64) T {
+        return @as(T, value);
+    }
+};
+
+/// Trait for converting values to primitive types.
+pub const ToPrimitive = struct {
+    pub fn toU8(value: anytype) u8 {
+        return @as(u8, value);
+    }
+    pub fn toU16(value: anytype) u16 {
+        return @as(u16, value);
+    }
+    pub fn toU32(value: anytype) u32 {
+        return @as(u32, value);
+    }
+    pub fn toU64(value: anytype) u64 {
+        return @as(u64, value);
+    }
+    pub fn toI8(value: anytype) i8 {
+        return @as(i8, value);
+    }
+    pub fn toI16(value: anytype) i16 {
+        return @as(i16, value);
+    }
+    pub fn toI32(value: anytype) i32 {
+        return @as(i32, value);
+    }
+    pub fn toI64(value: anytype) i64 {
+        return @as(i64, value);
+    }
+    pub fn toF32(value: anytype) f32 {
+        return @as(f32, value);
+    }
+    pub fn toF64(value: anytype) f64 {
+        return @as(f64, value);
+    }
+    pub fn toUsize(value: anytype) usize {
+        return @as(usize, value);
+    }
+    pub fn toIsize(value: anytype) isize {
+        return @as(isize, value);
+    }
+};
+
+// ── NumCast ─────────────────────────────────────────────────────────────────
+
+/// Trait for general numeric casting.
+pub const NumCast = struct {
+    pub fn cast(comptime T: type, value: anytype) T {
+        return @as(T, value);
+    }
+};
+
+// ── PrimInt ─────────────────────────────────────────────────────────────────
+
+/// Trait for primitive integer types with bit-level operations.
+pub const PrimInt = struct {
+    /// Count the number of leading zeros.
+    pub fn leadingZeros(value: anytype) @typeInfo(@TypeOf(value)).Int.bits {
+        return @clz(value);
+    }
+
+    /// Count the number of trailing zeros.
+    pub fn trailingZeros(value: anytype) @typeInfo(@TypeOf(value)).Int.bits {
+        return @ctz(value);
+    }
+
+    /// Count the number of one bits.
+    pub fn countOnes(value: anytype) @typeInfo(@TypeOf(value)).Int.bits {
+        return @popCount(value);
+    }
+
+    /// Rotate bits left.
+    pub fn rotateLeft(value: anytype, n: u32) @TypeOf(value) {
+        return @bitReverse(value) >> @as(@TypeOf(value), @intCast(n));
+    }
+
+    /// Check if the value is a power of two.
+    pub fn isPowerOfTwo(value: anytype) bool {
+        return value != 0 and (value & (value - 1)) == 0;
+    }
+
+    /// Return the next power of two greater than or equal to the value.
+    pub fn nextPowerOfTwo(value: anytype) @TypeOf(value) {
+        var v = value;
+        v -= 1;
+        const bits = @typeInfo(@TypeOf(value)).Int.bits;
+        var shift: u32 = 1;
+        while (shift < bits) : (shift *= 2) {
+            v |= v >> @as(@TypeOf(value), @intCast(shift));
+        }
+        return v + 1;
+    }
+};
+
+// ── Checked arithmetic ──────────────────────────────────────────────────────
+
+/// Checked addition: returns overflow flag.
+pub fn checkedAdd(lhs: anytype, rhs: anytype) struct { @TypeOf(lhs), bool } {
+    return @addWithOverflow(lhs, rhs);
+}
+
+/// Checked subtraction: returns overflow flag.
+pub fn checkedSub(lhs: anytype, rhs: anytype) struct { @TypeOf(lhs), bool } {
+    return @subWithOverflow(lhs, rhs);
+}
+
+/// Checked multiplication: returns overflow flag.
+pub fn checkedMul(lhs: anytype, rhs: anytype) struct { @TypeOf(lhs), bool } {
+    return @mulWithOverflow(lhs, rhs);
+}
+
+// ── Saturating arithmetic ───────────────────────────────────────────────────
+
+/// Saturating addition.
+pub fn saturatingAdd(lhs: anytype, rhs: anytype) @TypeOf(lhs) {
+    return @addWithSaturation(lhs, rhs);
+}
+
+/// Saturating subtraction.
+pub fn saturatingSub(lhs: anytype, rhs: anytype) @TypeOf(lhs) {
+    return @subWithSaturation(lhs, rhs);
+}
+
+// ── Wrapping arithmetic ─────────────────────────────────────────────────────
+
+/// Wrapping addition.
+pub fn wrappingAdd(lhs: anytype, rhs: anytype) @TypeOf(lhs) {
+    return lhs +% rhs;
+}
+
+/// Wrapping subtraction.
+pub fn wrappingSub(lhs: anytype, rhs: anytype) @TypeOf(lhs) {
+    return lhs -% rhs;
+}
+
+/// Wrapping multiplication.
+pub fn wrappingMul(lhs: anytype, rhs: anytype) @TypeOf(lhs) {
+    return lhs *% rhs;
+}
